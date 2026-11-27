@@ -672,7 +672,7 @@ export const AdminDashboardView: React.FC = () => {
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  onClick={autoBalanceDraft}
+                  onClick={() => autoBalanceDraft()}
                   className="px-3.5 py-2 bg-[#2a292e] hover:bg-[#353439] border border-rose-500/40 text-white font-headline text-xs uppercase tracking-wider rounded-sm flex items-center gap-1.5 transition-colors font-bold shadow-sm"
                 >
                   <span className="material-symbols-outlined text-sm text-rose-500">balance</span>

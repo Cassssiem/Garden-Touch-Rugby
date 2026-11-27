@@ -61,10 +61,10 @@ interface AppContextType {
   deletePlayer: (id: string) => Promise<void>;
   togglePlayerStatus: (id: string, matchDate?: string) => void;
   setPlayerStatus: (id: string, status: PlayerStatus, matchDate?: string) => void;
-  assignPlayerTeam: (id: string, team: 'red' | 'black' | 'pool') => void;
+  assignPlayerTeam: (id: string, team: 'red' | 'black' | 'pool', matchDate?: string) => void;
   
   // Roster Draft Operations
-  autoBalanceDraft: () => { parity: number; redScore: number; blackScore: number };
+  autoBalanceDraft: (matchDate?: string) => { parity: number; redScore: number; blackScore: number };
   resetDraft: () => void;
   lockRoster: () => void;
   
@@ -525,9 +525,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const assignPlayerTeam = (id: string, team: 'red' | 'black' | 'pool') => {
+  const assignPlayerTeam = (id: string, team: 'red' | 'black' | 'pool', matchDate?: string) => {
     const target = players.find((p) => p.id === id);
     if (!target) return;
+    const availability = matchDate
+      ? target.availabilityByDate?.[matchDate] || target.status
+      : target.status;
+    if (team !== 'pool' && availability !== 'available') {
+      showToast(`${target.nickname || target.fullName} is ${availability} and cannot be selected.`);
+      return;
+    }
     const currentTeamPlayers = players.filter((p) => p.id !== id && p.team === team);
     if (team !== 'pool' && currentTeamPlayers.length >= 9) {
       showToast(`Team ${team === 'red' ? 'Red' : 'Black'} already has 9 players.`);
@@ -540,8 +547,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Draft Parity Auto-Balance Algorithm
-  const autoBalanceDraft = () => {
-    const availablePlayers = players.filter((p) => p.status === 'available');
+  const autoBalanceDraft = (matchDate?: string) => {
+    const availablePlayers = players.filter((p) =>
+      (matchDate ? p.availabilityByDate?.[matchDate] || p.status : p.status) === 'available'
+    );
     if (availablePlayers.length === 0) {
       showToast('No available players in pool to balance');
       return { parity: 100, redScore: 0, blackScore: 0 };

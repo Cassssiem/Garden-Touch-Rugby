@@ -71,6 +71,20 @@ public sealed class FrontendMatchesController(IFrontendAppService service) : Con
 
         var redLineup = match.RedLineup ?? [];
         var blackLineup = match.BlackLineup ?? [];
+        if (match.IsPlayed != true)
+        {
+            var selectedPlayerIds = redLineup.Concat(blackLineup).Distinct().ToHashSet();
+            var players = await service.GetPlayersAsync();
+            var selectedPlayers = players.Where(player => selectedPlayerIds.Contains(player.Id)).ToList();
+            if (selectedPlayers.Count != selectedPlayerIds.Count)
+                return BadRequest(new { message = "The lineup contains a player who is not on the roster." });
+            if (selectedPlayers.Any(player =>
+            {
+                var availability = player.AvailabilityByDate.GetValueOrDefault(match.Date) ?? player.Status;
+                return !string.Equals(availability, "available", StringComparison.OrdinalIgnoreCase);
+            }))
+                return BadRequest(new { message = "Only available players can be selected for a match." });
+        }
         if (redLineup.Intersect(blackLineup).Any())
             return BadRequest(new { message = "A player cannot be selected for both teams." });
         if (redLineup.Concat(blackLineup).Distinct().Count() > 18)

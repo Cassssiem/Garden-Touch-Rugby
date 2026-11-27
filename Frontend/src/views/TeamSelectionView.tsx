@@ -58,6 +58,9 @@ export const TeamSelectionView: React.FC = () => {
 
   // Stats calculation for Algorithmic Parity Telemetry
   const allRed = players.filter((p) => p.team === 'red');
+  const unavailableSelectedPlayers = [...allRed, ...allBlack].filter(
+    (player) => (player.availabilityByDate?.[matchDate] || player.status) !== 'available'
+  );
   const allBlack = players.filter((p) => p.team === 'black');
 
   const redTries = allRed.reduce((sum, p) => sum + p.tries, 0);
@@ -87,6 +90,10 @@ export const TeamSelectionView: React.FC = () => {
     if (!isWednesdayMatchDate) {
       showToast('Match date must be a Wednesday. Please select a Wednesday date.');
       return;
+    if (unavailableSelectedPlayers.length > 0) {
+      showToast('Move pending or unavailable players back to the pool before creating this match.');
+      return;
+    }
     }
     if (matchResults.some((existingMatch) => existingMatch.roundNumber === roundNumber) && editingMatchRound !== roundNumber) {
       showToast(`Round #${roundNumber} already exists. Choose another round number.`);
@@ -276,7 +283,7 @@ export const TeamSelectionView: React.FC = () => {
             {canDraftTeams ? (
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
-                  onClick={autoBalanceDraft}
+                  onClick={() => autoBalanceDraft(matchDate)}
                   className="h-10 px-4 bg-[#2a292e] hover:bg-[#353439] border border-rose-500/40 text-white font-headline text-xs uppercase tracking-wider rounded-sm flex items-center gap-1.5 transition-colors shadow-sm"
                   type="button"
                 >
@@ -540,7 +547,7 @@ export const TeamSelectionView: React.FC = () => {
                         </div>
                         {canDraftTeams && (
                           <button
-                            onClick={() => assignPlayerTeam(player.id, 'pool')}
+                            onClick={() => assignPlayerTeam(player.id, 'pool', matchDate)}
                             className="w-7 h-7 rounded hover:bg-[#353439] flex items-center justify-center text-[#ac8889] hover:text-rose-400 transition-colors"
                             title="Unassign to pool"
                           >
@@ -629,7 +636,7 @@ export const TeamSelectionView: React.FC = () => {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() =>
-                            assignPlayerTeam(player.id, 'red')
+                            assignPlayerTeam(player.id, 'red', matchDate)
                           }
                           className="h-7 px-2.5 bg-rose-600 hover:bg-rose-500 text-white font-mono text-[10px] uppercase font-bold rounded-sm transition-colors flex items-center gap-1"
                           title="Draft to Team Red"
@@ -638,7 +645,7 @@ export const TeamSelectionView: React.FC = () => {
                         </button>
                         <button
                           onClick={() =>
-                            assignPlayerTeam(player.id, 'black')
+                            assignPlayerTeam(player.id, 'black', matchDate)
                           }
                           className="h-7 px-2.5 bg-zinc-700 hover:bg-zinc-600 text-white font-mono text-[10px] uppercase font-bold rounded-sm transition-colors flex items-center gap-1"
                           title="Draft to Team Black"
@@ -744,7 +751,7 @@ export const TeamSelectionView: React.FC = () => {
                         </div>
                         {canDraftTeams && (
                           <button
-                            onClick={() => assignPlayerTeam(player.id, 'pool')}
+                            onClick={() => assignPlayerTeam(player.id, 'pool', matchDate)}
                             className="w-7 h-7 rounded hover:bg-[#353439] flex items-center justify-center text-[#ac8889] hover:text-white transition-colors"
                             title="Unassign to pool"
                           >
